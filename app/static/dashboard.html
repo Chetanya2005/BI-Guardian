@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BI Guardian</title>
+<style>
+  :root {
+    --bg:#f3f5f9; --card:#ffffff; --text:#172033; --muted:#667085; --line:#e3e7ee;
+    --red:#d92d20; --yellow:#dc6803; --green:#039855; --blue:#2e6bd6; --grey:#98a2b3;
+    --red-bg:#fef3f2; --yellow-bg:#fffaeb; --blue-bg:#eff6ff; --green-bg:#ecfdf3;
+    --shadow:0 1px 2px rgba(16,24,40,.06);
+  }
+  :root[data-theme="dark"] {
+    --bg:#0e1420; --card:#171f2e; --text:#e8ecf3; --muted:#98a2b3; --line:#2a3447;
+    --red-bg:#3a1a18; --yellow-bg:#3a2a12; --blue-bg:#14233d; --green-bg:#112a1f;
+    --shadow:none;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:1120px; margin:0 auto; padding:22px 16px 60px; }
+  header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:40px; height:40px; border-radius:10px; background:var(--blue); color:#fff; display:grid; place-items:center; font-weight:700; }
+  h1 { margin:0; font-size:22px; }
+  .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  button, select, input { font:inherit; font-size:14px; }
+  button { background:var(--blue); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.ghost { background:var(--card); color:var(--text); border:1px solid var(--line); }
+  button:hover { filter:brightness(.96); }
+  .grid { display:grid; gap:14px; margin-top:18px; }
+  .kpis { grid-template-columns:1.3fr repeat(4, 1fr); }
+  .charts { grid-template-columns:1fr 1.4fr; }
+  @media (max-width:860px){ .kpis{grid-template-columns:1fr 1fr;} .charts{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; box-shadow:var(--shadow); }
+  .card h3 { margin:0 0 10px; font-size:13px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .score { display:flex; align-items:center; gap:14px; }
+  .score .label { font-size:18px; font-weight:700; }
+  .kpi b { display:block; font-size:30px; line-height:1.1; }
+  .kpi span { font-size:12px; color:var(--muted); }
+  .kpi.red b{color:var(--red)} .kpi.yellow b{color:var(--yellow)} .kpi.blue b{color:var(--blue)}
+  .donutwrap { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .legend div { font-size:13px; margin:5px 0; display:flex; align-items:center; gap:8px; }
+  .sw { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .bar { display:flex; align-items:center; gap:10px; margin:8px 0; font-size:13px; }
+  .bar .nm { width:78px; color:var(--muted); text-transform:capitalize; }
+  .bar .track { flex:1; background:var(--bg); border-radius:6px; height:12px; overflow:hidden; }
+  .bar .fill { height:100%; border-radius:6px; background:var(--blue); }
+  .bar .n { width:28px; text-align:right; font-weight:600; }
+  .msg { padding:10px 14px; border-radius:8px; margin-top:14px; font-size:14px; white-space:pre-line; display:none; }
+  .msg.ok { display:block; background:var(--green-bg); color:var(--green); }
+  .msg.err { display:block; background:var(--red-bg); color:var(--red); }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:20px 0 12px; }
+  .pill { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:6px 13px; }
+  .pill.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+  select, input[type=search] { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+  input[type=search] { min-width:190px; }
+  .spacer { flex:1; }
+  details.group { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; box-shadow:var(--shadow); }
+  details.group > summary { list-style:none; cursor:pointer; padding:14px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  details.group > summary::-webkit-details-marker { display:none; }
+  .chev { transition:transform .15s; color:var(--muted); }
+  details[open] > summary .chev { transform:rotate(90deg); }
+  .gname { font-weight:600; font-size:16px; word-break:break-all; }
+  .tag { font-size:11px; text-transform:uppercase; padding:3px 8px; border-radius:999px; background:var(--bg); color:var(--muted); }
+  .badges { margin-left:auto; display:flex; gap:6px; }
+  .badge { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; }
+  .badge.critical { background:var(--red-bg); color:var(--red); }
+  .badge.warning { background:var(--yellow-bg); color:var(--yellow); }
+  .badge.info { background:var(--blue-bg); color:var(--blue); }
+  .alerts { border-top:1px solid var(--line); }
+  .alert { padding:14px 16px 14px 20px; border-left:5px solid var(--grey); border-bottom:1px solid var(--line); }
+  .alert:last-child { border-bottom:0; }
+  .alert.critical { border-left-color:var(--red); }
+  .alert.warning { border-left-color:var(--yellow); }
+  .alert.info { border-left-color:var(--blue); }
+  .atop { display:flex; justify-content:space-between; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .item { font-weight:600; }
+  .sev { font-size:11px; font-weight:700; text-transform:uppercase; }
+  .sev.critical{color:var(--red)} .sev.warning{color:var(--yellow)} .sev.info{color:var(--blue)}
+  .row { margin-top:6px; font-size:14px; line-height:1.5; display:flex; gap:10px; }
+  .row b { min-width:46px; color:var(--muted); font-weight:600; }
+  .repeat { color:var(--red); font-size:13px; margin-top:6px; }
+  .empty { text-align:center; color:var(--muted); padding:44px 16px; background:var(--card); border:2px dashed var(--line); border-radius:12px; }
+  .empty h3 { color:var(--text); margin:0 0 8px; font-size:20px; }
+  .empty.good h3 { color:var(--green); }
+  details.help { margin-top:16px; text-align:left; font-size:13px; display:inline-block; }
+  details.help summary { cursor:pointer; color:var(--blue); }
+  details.help ul { line-height:1.7; }
+  #drop.over { border-color:var(--blue); background:var(--blue-bg); }
+  .sechead { margin:26px 0 10px; }
+  .sechead h2 { margin:0; font-size:18px; }
+  .sugs { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:860px){ .sugs{grid-template-columns:1fr;} }
+  .sug { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--green); border-radius:12px; padding:14px 16px; box-shadow:var(--shadow); }
+  .sug .st { font-weight:600; margin-bottom:4px; }
+  .sug .tag { margin-left:6px; vertical-align:middle; }
+  .sug p { margin:4px 0; font-size:14px; line-height:1.5; }
+  .sug .why { color:var(--muted); }
+  @media print {
+    .btns, .toolbar, .msg { display:none !important; }
+    body { background:#fff; color:#000; }
+    .card, details.group { box-shadow:none; break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo" id="logo">BG</div>
+      <div><h1 id="appName">BI Guardian</h1><div class="sub" id="sub">Loading...</div></div>
+    </div>
+    <div class="btns">
+      <button id="importBtn">Import file</button>
+      <button class="ghost" id="exportBtn">Export CSV</button>
+      <button class="ghost" id="printBtn">Print / PDF</button>
+      <button class="ghost" id="themeBtn">Dark mode</button>
+      <button class="ghost" id="clearBtn">Clear data</button>
+      <button class="ghost" id="refresh">Refresh</button>
+      <input type="file" id="file" multiple hidden>
+    </div>
+  </header>
+
+  <div class="msg" id="msg"></div>
+  <div id="main"></div>
+</div>
+
+<script>
+/* ===== Change the name of your dashboard here (only this one line) ===== */
+const APP_NAME = "BI Guardian";
+
+let DATA = null;
+const F = { module: "all", severity: "all", q: "", sort: "severity" };
+const COLLAPSED = new Set();
+const SEV = ["critical", "warning", "info"];
+const SEV_RANK = { critical: 0, warning: 1, info: 2 };
+const SEV_COLOR = { critical: "var(--red)", warning: "var(--yellow)", info: "var(--blue)" };
+const MODULES = ["refresh", "pipeline", "capacity", "report", "quality"];
+const KIND_NAME = { refresh: "Refresh history", pipeline: "Pipeline runs", capacity: "Capacity usage",
+                    pbix: "Power BI report", excel: "Excel file", data: "Data file (quality check)" };
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function say(text, ok) {
+  const m = document.getElementById("msg");
+  m.className = "msg " + (ok ? "ok" : "err");
+  m.textContent = text;
+}
+
+function applyName() {
+  document.title = APP_NAME;
+  document.getElementById("appName").textContent = APP_NAME;
+  document.getElementById("logo").textContent =
+    APP_NAME.split(/\s+/).filter(Boolean).map(w => w[0]).join("").slice(0, 3).toUpperCase();
+}
+
+/* ---------- theme ---------- */
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeBtn").textContent = t === "dark" ? "Light mode" : "Dark mode";
+}
+function initTheme() {
+  let t = null;
+  try { t = localStorage.getItem("bg-theme"); } catch (e) {}
+  if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  applyTheme(t);
+}
+document.getElementById("themeBtn").onclick = () => {
+  const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(t);
+  try { localStorage.setItem("bg-theme", t); } catch (e) {}
+};
+
+/* ---------- charts (plain SVG, no internet needed) ---------- */
+function ring(score) {
+  const R = 38, C = 2 * Math.PI * R, v = Math.max(0, Math.min(100, score));
+  const col = v >= 85 ? "var(--green)" : v >= 60 ? "var(--yellow)" : "var(--red)";
+  return `<svg viewBox="0 0 100 100" width="96" height="96">
+    <circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/>
+    <circle cx="50" cy="50" r="${R}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round"
+      stroke-dasharray="${C * v / 100} ${C}" transform="rotate(-90 50 50)"/>
+    <text x="50" y="57" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor">${v}</text></svg>`;
+}
+function donut(counts) {
+  const total = SEV.reduce((a, k) => a + counts[k], 0);
+  if (!total) return '<div class="sub">No alerts</div>';
+  const R = 40, C = 2 * Math.PI * R; let off = 0, parts = "";
+  SEV.forEach(k => {
+    const v = counts[k]; if (!v) return;
+    const len = C * v / total;
+    parts += `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${SEV_COLOR[k]}" stroke-width="16"
+      stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;
+    off += len;
+  });
+  const legend = SEV.map(k => `<div><span class="sw" style="background:${SEV_COLOR[k]}"></span>${k}: <b>${counts[k]}</b></div>`).join("");
+  return `<div class="donutwrap"><svg viewBox="0 0 120 120" width="130" height="130">${parts}
+    <text x="60" y="67" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor">${total}</text></svg>
+    <div class="legend">${legend}</div></div>`;
+}
+function bars(alerts) {
+  const by = {}; MODULES.forEach(m => by[m] = 0);
+  alerts.forEach(a => by[a.module] = (by[a.module] || 0) + 1);
+  const max = Math.max(1, ...Object.values(by));
+  return Object.keys(by).map(m => `<div class="bar"><span class="nm">${esc(m)}</span>
+    <span class="track"><span class="fill" style="display:block;width:${100 * by[m] / max}%"></span></span>
+    <span class="n">${by[m]}</span></div>`).join("");
+}
+
+/* ---------- data ---------- */
+async function load() {
+  try {
+    const res = await fetch("/check");
+    DATA = await res.json();
+    render();
+  } catch (e) {
+    document.getElementById("sub").textContent = "Could not reach the " + APP_NAME + " server.";
+  }
+}
+
+const EMPTY_HTML = `
+  <div class="empty" id="drop">
+    <h3>No data yet</h3>
+    <div>Click <b>Import file</b> (or drop any file here) to start.</div>
+    <div class="sub" style="margin-top:6px">Works with CSV, Excel, JSON and Power BI (.pbix, .pbit) files</div>
+    <details class="help">
+      <summary>What happens with my file?</summary>
+      <ul>
+        <li><b>Power BI file (.pbix / .pbit):</b> report pages, visuals and Power Query code are checked. Your data is not read.</li>
+        <li><b>Normal data file (sales, orders, customers...):</b> checked for missing values, duplicates and inconsistent spelling.</li>
+        <li><b>Monitoring file:</b> refresh history (Dataset, Status, Start, End, Error), pipeline runs or capacity usage.</li>
+        <li>Everything runs on your own computer.</li>
+      </ul>
+    </details>
+  </div>`;
+
+function filtered() {
+  const q = F.q.trim().toLowerCase();
+  return DATA.alerts.filter(a =>
+    (F.module === "all" || a.module === F.module) &&
+    (F.severity === "all" || a.severity === F.severity) &&
+    (!q || [a.source, a.item_name, a.message, a.explanation, a.recommended_action].join(" ").toLowerCase().includes(q)));
+}
+
+function render() {
+  const d = DATA, main = document.getElementById("main");
+  const r = d.rows;
+  document.getElementById("sub").textContent = d.has_data
+    ? "Last check " + d.checked_at.replace("T", " ").replace("+00:00", " UTC")
+    : "Waiting for your file";
+
+  if (!d.has_data) { main.innerHTML = EMPTY_HTML; wireDrop(); return; }
+
+  const sources = new Set(d.alerts.map(a => a.source || a.item_name)).size;
+  const files = r.report + r.quality + (r.refresh ? 1 : 0) + (r.pipeline ? 1 : 0) + (r.capacity ? 1 : 0);
+  const label = d.score >= 85 ? "Healthy" : d.score >= 60 ? "Needs attention" : "Action needed";
+
+  main.innerHTML = `
+    <div class="grid kpis">
+      <div class="card score">${ring(d.score)}<div><h3 style="margin:0 0 4px">Health score</h3><div class="label">${label}</div></div></div>
+      <div class="card kpi red"><h3>Critical</h3><b>${d.summary.critical}</b><span>fix first</span></div>
+      <div class="card kpi yellow"><h3>Warning</h3><b>${d.summary.warning}</b><span>should fix</span></div>
+      <div class="card kpi blue"><h3>Info</h3><b>${d.summary.info}</b><span>good to know</span></div>
+      <div class="card kpi"><h3>Files checked</h3><b>${files}</b><span>${sources} with alerts</span></div>
+    </div>
+    <div class="grid charts">
+      <div class="card"><h3>Alerts by severity</h3>${donut(d.summary)}</div>
+      <div class="card"><h3>Alerts by area</h3>${bars(d.alerts)}</div>
+    </div>
+    <div class="sechead"><h2>Problems found</h2><div class="sub">Things that need fixing, worst first</div></div>
+    <div class="toolbar" id="toolbar" style="margin-top:0"></div>
+    <div id="list"></div>
+    <div class="sechead"><h2>Suggestions</h2><div class="sub">Ways to make your files even better</div></div>
+    <div id="sugs"></div>`;
+  buildToolbar();
+  renderList();
+  renderSuggestions();
+}
+
+function buildToolbar() {
+  const t = document.getElementById("toolbar");
+  const counts = { all: DATA.alerts.length };
+  MODULES.forEach(m => counts[m] = DATA.alerts.filter(a => a.module === m).length);
+  const pills = ["all", ...MODULES.filter(m => counts[m])].map(m =>
+    `<button class="pill ${F.module === m ? "active" : ""}" data-m="${m}">${m.charAt(0).toUpperCase() + m.slice(1)} (${counts[m]})</button>`).join("");
+  t.innerHTML = pills + `<span class="spacer"></span>
+    <select id="selSev"><option value="all">All severities</option>
+      ${SEV.map(s => `<option value="${s}" ${F.severity === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+    <select id="selSort"><option value="severity" ${F.sort === "severity" ? "selected" : ""}>Sort: worst first</option>
+      <option value="name" ${F.sort === "name" ? "selected" : ""}>Sort: name A-Z</option></select>
+    <input type="search" id="q" placeholder="Search alerts..." value="${esc(F.q)}">`;
+  t.querySelectorAll(".pill").forEach(b => b.onclick = () => { F.module = b.dataset.m; buildToolbar(); renderList(); });
+  document.getElementById("selSev").onchange = e => { F.severity = e.target.value; renderList(); };
+  document.getElementById("selSort").onchange = e => { F.sort = e.target.value; renderList(); };
+  document.getElementById("q").oninput = e => { F.q = e.target.value; renderList(); };
+}
+
+function renderList() {
+  const box = document.getElementById("list");
+  const list = filtered();
+  if (!DATA.alerts.length) {
+    box.innerHTML = '<div class="empty good"><h3>No problems found</h3>Everything in your files looks healthy. See the suggestions below to make it even better.</div>';
+    return;
+  }
+  if (!list.length) { box.innerHTML = '<div class="empty"><h3>No matching alerts</h3>Try a different filter or search.</div>'; return; }
+
+  const groups = new Map();
+  list.forEach(a => {
+    const key = a.module + "|" + (a.source || a.item_name);
+    if (!groups.has(key)) groups.set(key, { name: a.source || a.item_name, module: a.module, alerts: [] });
+    groups.get(key).alerts.push(a);
+  });
+  const arr = [...groups.entries()].map(([key, g]) => {
+    g.key = key;
+    g.worst = Math.min(...g.alerts.map(a => SEV_RANK[a.severity]));
+    g.alerts.sort((x, y) => SEV_RANK[x.severity] - SEV_RANK[y.severity] || String(x.item_name).localeCompare(String(y.item_name)));
+    return g;
+  });
+  arr.sort((a, b) => F.sort === "name" ? a.name.localeCompare(b.name) : a.worst - b.worst || a.name.localeCompare(b.name));
+
+  box.innerHTML = arr.map(g => {
+    const c = {}; SEV.forEach(s => c[s] = g.alerts.filter(a => a.severity === s).length);
+    const badges = SEV.filter(s => c[s]).map(s => `<span class="badge ${s}">${c[s]} ${s}</span>`).join("");
+    const cards = g.alerts.map(a => `
+      <div class="alert ${esc(a.severity)}">
+        <div class="atop"><span class="item">${esc(a.source ? a.item_name : "")}</span><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span></div>
+        <div class="row"><b>What</b><span>${esc(a.message)}</span></div>
+        <div class="row"><b>Why</b><span>${esc(a.explanation)}</span></div>
+        <div class="row"><b>Fix</b><span>${esc(a.recommended_action)}</span></div>
+        ${a.failure_count > 1 ? `<div class="repeat">Repeated: ${esc(a.failure_count)} failures</div>` : ""}
+      </div>`).join("");
+    return `<details class="group" data-key="${esc(g.key)}" ${COLLAPSED.has(g.key) ? "" : "open"}>
+      <summary><span class="chev">&#9656;</span><span class="gname">${esc(g.name)}</span><span class="tag">${esc(g.module)}</span>
+        <span class="badges">${badges}</span></summary><div class="alerts">${cards}</div></details>`;
+  }).join("");
+  box.querySelectorAll("details.group").forEach(el =>
+    el.addEventListener("toggle", () => el.open ? COLLAPSED.delete(el.dataset.key) : COLLAPSED.add(el.dataset.key)));
+}
+
+function renderSuggestions() {
+  const box = document.getElementById("sugs");
+  const list = DATA.suggestions || [];
+  if (!list.length) { box.innerHTML = '<div class="empty"><h3>No suggestions</h3>Nothing to add right now.</div>'; return; }
+  box.innerHTML = '<div class="sugs">' + list.map(s => `
+    <div class="sug">
+      <div class="st">${esc(s.title)}<span class="tag">${esc(s.area)}</span></div>
+      <p>${esc(s.detail)}</p>
+      <p class="why"><b>Why it helps:</b> ${esc(s.benefit)}</p>
+      <div class="sub">${esc(s.source)}</div>
+    </div>`).join("") + "</div>";
+}
+
+/* ---------- export / print ---------- */
+function csvCell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+document.getElementById("exportBtn").onclick = () => {
+  if (!DATA || !DATA.has_data) { say("Nothing to export yet. Import a file first.", false); return; }
+  const head = ["severity", "area", "source", "item", "what", "why", "fix", "repeated"];
+  const lines = [head.join(",")].concat(filtered().map(a =>
+    [a.severity, a.module, a.source || a.item_name, a.source ? a.item_name : "", a.message,
+     a.explanation, a.recommended_action, a.failure_count].map(csvCell).join(",")));
+  (DATA.suggestions || []).forEach(s => lines.push(
+    ["suggestion", s.area, s.source, "", s.title + ": " + s.detail, s.benefit, "", ""].map(csvCell).join(",")));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "bi-guardian-alerts.csv";
+  document.body.appendChild(link); link.click(); link.remove();
+  say("Exported " + (lines.length - 1) + " rows (alerts and suggestions) to bi-guardian-alerts.csv", true);
+};
+document.getElementById("printBtn").onclick = () => window.print();
+window.addEventListener("beforeprint", () => document.querySelectorAll("details.group").forEach(d => d.open = true));
+
+/* ---------- import ---------- */
+async function uploadFiles(files) {
+  const notes = []; let anyOk = false;
+  for (const file of files) {
+    try {
+      const res = await fetch("/import?name=" + encodeURIComponent(file.name), { method: "POST",
+        headers: { "Content-Type": "application/octet-stream" }, body: await file.arrayBuffer() });
+      const j = await res.json();
+      if (res.ok) { anyOk = true; notes.push(file.name + ": " + (KIND_NAME[j.kind] || j.kind) + " (" + j.summary + ")"); }
+      else notes.push(file.name + ": " + (j.error || "failed") + (j.columns_found ? "\nColumns found: " + j.columns_found.join(", ") : ""));
+    } catch (e) { notes.push(file.name + ": upload failed"); }
+  }
+  say(notes.join("\n"), anyOk);
+  load();
+}
+function wireDrop() {
+  const drop = document.getElementById("drop");
+  if (!drop) return;
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); uploadFiles(e.dataTransfer.files); };
+}
+document.getElementById("importBtn").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = e => { uploadFiles(e.target.files); e.target.value = ""; };
+document.getElementById("clearBtn").onclick = async () => {
+  if (!confirm("Remove all imported data and start blank?")) return;
+  await fetch("/import/clear", { method: "POST" });
+  say("Data cleared.", true);
+  load();
+};
+document.getElementById("refresh").onclick = load;
+
+applyName();
+initTheme();
+load();
+</script>
+</body>
+</html>

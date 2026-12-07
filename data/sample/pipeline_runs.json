@@ -1,0 +1,5 @@
+[
+  {"pipeline": "Daily Sales Load", "status": "Succeeded", "start_time": "2026-12-02T01:00:00Z", "failed_activity": "", "error": ""},
+  {"pipeline": "Customer Sync", "status": "Failed", "start_time": "2026-12-02T01:30:00Z", "failed_activity": "Copy Customers", "error": "Column 'CustomerRegion' not found in source table dbo.Customers"},
+  {"pipeline": "Inventory Load", "status": "Succeeded", "start_time": "2026-12-02T02:00:00Z", "failed_activity": "", "error": ""}
+]
